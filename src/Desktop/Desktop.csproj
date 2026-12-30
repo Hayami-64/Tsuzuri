@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>LingoLayer</AssemblyName>
+    <Version>1.0.2</Version>
+    <Product>Tsuzuri</Product>
+    <AssemblyTitle>Tsuzuri</AssemblyTitle>
+    <Description>Windows 桌面 OCR 与实时字幕翻译</Description>
+    <ApplicationIcon>Classic/LingoLayer.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Classic/*.png" />
+    <Content Include="../../README.md;../../THIRD_PARTY_NOTICES.md" Link="%(Filename)%(Extension)" CopyToPublishDirectory="Always" />
+    <InternalsVisibleTo Include="Rendering" />
+    <InternalsVisibleTo Include="Multilingual" />
+    <Content Include="../../models/**/inference.*" Link="models/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../models/meiki/*.txt" Link="models/meiki/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../models/korean-v6/*.txt" Link="models/korean-v6/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="RegionChecks" />
+    <Content Include="../../models/vie/vie.traineddata" Link="Burmese/vie.traineddata" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.24.4" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AI.DirectML" Version="1.15.4" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <Content Include="$(PkgMicrosoft_ML_OnnxRuntime_DirectML)/runtimes/win-x64/native/onnxruntime.dll;$(PkgMicrosoft_ML_OnnxRuntime_DirectML)/LICENSE;$(PkgMicrosoft_ML_OnnxRuntime_DirectML)/ThirdPartyNotices.txt" Link="gpu/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PkgMicrosoft_AI_DirectML)/bin/x64-win/DirectML.dll;$(PkgMicrosoft_AI_DirectML)/LICENSE.txt;$(PkgMicrosoft_AI_DirectML)/LICENSE-CODE.txt;$(PkgMicrosoft_AI_DirectML)/ThirdPartyNotices.txt" Link="gpu/dml/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="Sdcb.PaddleOCR" Version="3.3.2" />
+    <PackageReference Include="Sdcb.PaddleOCR.Models.Local" Version="3.3.1" />
+    <PackageReference Include="Sdcb.PaddleInference.runtime.win64.mkl" Version="3.3.1.70" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.11.0.20250507" />
+    <Content Include="../../tools/Ocr/mixed.png" Link="mixed.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="Burmese.targets" Condition="Exists('Burmese.targets')" />
+  <Import Project="../../native/ocr-pack/ocr-pack.targets" Condition="'$(OS)' == 'Windows_NT' and '$(RuntimeIdentifier)' == 'win-x64' and '$(BuildRustPack)' != 'false'" />
+</Project>

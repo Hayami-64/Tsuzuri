@@ -1,0 +1,44 @@
+<Project>
+  <PropertyGroup>
+    <!-- Portable installs may put Rust beside the .NET SDK root. -->
+    <Rustc Condition="'$(Rustc)' == '' and Exists('$(NetCoreRoot)../Rust/bin/rustc.exe')">$([MSBuild]::NormalizePath('$(NetCoreRoot)', '..', 'Rust', 'bin', 'rustc.exe'))</Rustc>
+    <Rustc Condition="'$(Rustc)' == ''">rustc.exe</Rustc>
+    <_PackSource>$(MSBuildThisFileDirectory)pack.rs</_PackSource>
+  </PropertyGroup>
+
+  <Target Name="DetectRustPack">
+    <Exec Command="&quot;$(Rustc)&quot; --print target-libdir 2&gt;nul" ConsoleToMSBuild="true"
+          StandardOutputImportance="Low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RustLibDir" />
+      <Output TaskParameter="ExitCode" PropertyName="_RustStatus" />
+    </Exec>
+    <PropertyGroup>
+      <_PackDll>$(IntermediateOutputPath)ocr-pack\lingolayer_pack.dll</_PackDll>
+      <_RustAvailable Condition="'$(_RustStatus)' == '0' and ($(_RustLibDir.EndsWith('\x86_64-pc-windows-gnu\lib')) or $(_RustLibDir.EndsWith('\x86_64-pc-windows-msvc\lib')))">true</_RustAvailable>
+      <!-- Select Rust's own MinGW driver even when Qt is first on PATH. -->
+      <_PackGcc>$(_RustLibDir)\..\bin\self-contained\x86_64-w64-mingw32-gcc.exe</_PackGcc>
+      <_PackLinker Condition="Exists('$(_PackGcc)')">-C link-self-contained=yes -C linker=&quot;$(_PackGcc)&quot;</_PackLinker>
+    </PropertyGroup>
+    <Error Condition="'$(BuildRustPack)' == 'true' and '$(_RustAvailable)' != 'true'" Text="BuildRustPack requires a Windows x64 Rust compiler. Set Rustc to its executable path." />
+  </Target>
+
+  <!-- Recompile this single file so a toolchain change cannot reuse an old binary. -->
+  <Target Name="BuildRustPack" BeforeTargets="AssignTargetPaths" DependsOnTargets="DetectRustPack"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <MakeDir Condition="'$(_RustAvailable)' == 'true'" Directories="$(IntermediateOutputPath)ocr-pack" />
+    <Exec Condition="'$(_RustAvailable)' == 'true'" IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true"
+          Command="&quot;$(Rustc)&quot; --edition=2024 --crate-name lingolayer_pack --crate-type cdylib -O -C panic=abort $(_PackLinker) &quot;$(_PackSource)&quot; -o &quot;$(_PackDll)&quot;">
+      <Output TaskParameter="ExitCode" PropertyName="_PackExitCode" />
+    </Exec>
+    <Error Condition="'$(BuildRustPack)' == 'true' and '$(_PackExitCode)' != '0'"
+           Text="Required Rust OCR module failed to compile (exit $(_PackExitCode))." />
+    <Warning Condition="'$(_RustAvailable)' == 'true' and '$(_PackExitCode)' != '0'"
+             Text="Rust OCR module failed to compile (exit $(_PackExitCode)). Using the managed packer." />
+    <ItemGroup Condition="'$(_PackExitCode)' == '0'">
+      <Content Include="$(_PackDll)" Link="lingolayer_pack.dll" CopyToOutputDirectory="PreserveNewest"
+               CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <FileWrites Include="$(_PackDll)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,34 @@
+Offline OCR for Windows x64. The following runtime files are unmodified.
+
+mya.traineddata: Tesseract tessdata_fast 4.1.0 (Apache-2.0; licenses/tesseract.txt)
+https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/mya.traineddata
+
+Native x64 files and native-licenses from NuGet TesseractOCR 5.5.11:
+https://www.nuget.org/packages/TesseractOCR/5.5.11
+https://github.com/Sicos1977/TesseractOCR
+Tesseract 5.5.5-17-gfe4a1: https://github.com/tesseract-ocr/tesseract (licenses/tesseract.txt)
+Leptonica 1.87.0: https://github.com/DanBloomberg/leptonica (licenses/leptonica.txt)
+Leptonica reports the following linked image libraries. See licenses/ for notices:
+  GIFLIB 6.1.3 https://sourceforge.net/projects/giflib/
+  libjpeg-turbo 3.2.1 https://github.com/libjpeg-turbo/libjpeg-turbo
+  This software is based in part on the work of the Independent JPEG Group.
+  libpng 1.6.59 https://github.com/pnggroup/libpng
+  libtiff 4.7.2 https://gitlab.com/libtiff/libtiff
+  zlib 1.4 https://github.com/madler/zlib
+  libwebp 1.6.0 https://github.com/webmproject/libwebp
+  OpenJPEG 2.5.4 https://github.com/uclouvain/openjpeg
+
+Microsoft Visual C++ V14 runtime, Microsoft Corporation, app-local x64 files from:
+https://www.nuget.org/packages/NtvLibs.MSVCP.msvcp140.runtime.win-x64/14.52.37029
+https://www.nuget.org/packages/NtvLibs.MSVCP.vcruntime140.runtime.win-x64/14.52.37029
+https://www.nuget.org/packages/NtvLibs.MSVCP.vcruntime140_1.runtime.win-x64/14.52.37029
+The NtvLibs MIT license covers packaging, not Microsoft binaries. Microsoft terms:
+https://visualstudio.microsoft.com/license-terms/vs2026-ga-visualcpp-v14-redist-runtime/
+
+SHA-256 (files as distributed):
+02aa6c25cfe9e583fa7b5d4131eac948f962308983f0f397df077dea58212b03  mya.traineddata
+3b9321c4e95a8d4d5747c525f18c499cf73b8b19e7c285b8a6e97fc132f1ccbd  win-x64/tesseract55.dll
+0016d1f720962f703f036b5c216f02675e5163d2c055278ad6adbcfb0ca653eb  win-x64/leptonica-1.87.0.dll
+59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685  win-x64/msvcp140.dll
+eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0  win-x64/vcruntime140.dll
+a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63  win-x64/vcruntime140_1.dll

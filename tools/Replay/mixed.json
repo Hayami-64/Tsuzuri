@@ -1,0 +1,8 @@
+[
+  {"Group":"Galgame","Lines":[{"Id":"q","Scope":"story","Kind":"dialogue","Speaker":"Rin","Text":"もう行く？"},{"Id":"a","Scope":"story","Kind":"choice","Text":"行く"}],"Replies":{"q":"现在走吗？","a":"走"},"Visible":{"q":"现在走吗？","a":"走"}},
+  {"Group":"Dynamic","Lines":[{"Id":"t","Scope":"hud","Kind":"task","Text":"Reach 120m"}],"Replies":{"t":"前往 ⟦0⟧"},"Visible":{"t":"前往 120m"}},
+  {"Group":"Dynamic","Lines":[{"Id":"t","Scope":"hud","Kind":"task","Text":"Reach 118m"}],"Replies":{},"Visible":{"t":"前往 118m"}},
+  {"Group":"FPS","Lines":[{"Id":"m1","Scope":"team","Kind":"chat","Speaker":"Alex","Text":"wait"}],"Replies":{"m1":"等等"},"Visible":{"m1":"等等"}},
+  {"Group":"FPS","Lines":[{"Id":"m1","Scope":"team","Kind":"chat","Speaker":"Alex","Text":"wait"},{"Id":"m2","Scope":"team","Kind":"chat","Speaker":"Bo","Text":"@Alex да"}],"Replies":{"m2":"⟦0⟧ 好的"},"Visible":{"m1":"等等","m2":"@Alex 好的"}},
+  {"Group":"Mixed","Lines":[{"Id":"en","Scope":"hud","Kind":"task","Text":"先别动，wait 5s"},{"Id":"kr","Scope":"all","Kind":"chat","Speaker":"K","Text":"뒤에"},{"Id":"ja","Scope":"story","Kind":"subtitle","Text":"待って"},{"Id":"zh","Scope":"ui","Kind":"menu","Text":"设置"}],"Replies":{"en":"⟦0⟧，等 ⟦1⟧","kr":"后面","ja":"等一下"},"Visible":{"en":"先别动，等 5s","kr":"后面","ja":"等一下"}}
+]
