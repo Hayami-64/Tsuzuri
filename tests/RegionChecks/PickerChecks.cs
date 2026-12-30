@@ -7,6 +7,37 @@ using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
+static class ServiceDialogChecks
+{
+    internal static void Inspect(MainWindow ui,Action<Window> check)
+    {
+        // ShowDialog pumps the dispatcher before the button click returns.
+        var visible=Application.Current.Windows.OfType<Window>().Where(w=>w.IsVisible).ToHashSet();
+        Window? Dialog()=>Application.Current.Windows.OfType<Window>().FirstOrDefault(w=>
+            w.IsVisible && !visible.Contains(w) && (w.Owner==ui || w.Title=="翻译服务" || w==Window.GetWindow(ui.Mode)));
+        var inspection=ui.Dispatcher.InvokeAsync(()=>{
+            var dialog=Dialog();
+            try
+            {
+                if(dialog==null || dialog.Owner!=ui || dialog.Title!="翻译服务" || Window.GetWindow(ui.Mode)!=dialog ||
+                    Window.GetWindow(ui.ServiceDone)!=dialog || !ui.Mode.IsVisible || !ui.ServiceDone.IsVisible || !ui.ServiceDone.IsEnabled)
+                    throw new Exception("expected owned translation service dialog with mode selector and Done button");
+                check(dialog);
+                ui.ServiceDone.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if(dialog.IsVisible)throw new Exception("Done did not dismiss service dialog");
+            }
+            finally {if(dialog?.IsVisible==true)dialog.Close();}
+        },DispatcherPriority.ApplicationIdle);
+        try {ui.ConfigureService.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+        finally
+        {
+            if(inspection.Abort())Dialog()?.Close();
+        }
+        if(inspection.Status!=DispatcherOperationStatus.Completed)throw new Exception("service configuration was not modal");
+        inspection.Task.GetAwaiter().GetResult();
+    }
+}
+
 static class PickerChecks
 {
     [System.Runtime.InteropServices.DllImport("user32")] static extern nint SendMessage(nint h,int msg,nint w,nint l);
@@ -36,7 +67,7 @@ static class PickerChecks
                 ui.ToggleDesktop();Pump();if(app.Windows.Count!=2)throw new Exception("desktop editor did not hide");
                 ui.ToggleDesktop();ui.Targets.SelectedIndex=-1;Pump();
                 if(app.Windows.Count!=2)throw new Exception("selection layer still open");
-                ui.Width=940;ui.Height=660;ui.Mode.SelectedIndex=1;Pump();
+                ui.Width=940;ui.Height=660;Pump();
                 if(ui.ShowHistory.IsChecked!=false || ui.Cover.IsChecked!=true || !Equals(ui.EditSubtitles.Content,"预览译文位置") ||
                     !ui.OverlayMode.IsEnabled || ui.RefreshTranslation.Visibility!=Visibility.Collapsed)
                     throw new Exception("initial overlay and automatic capture controls");
@@ -44,9 +75,19 @@ static class PickerChecks
                 if(!ui.RefreshTranslation.IsVisible || ui.Quality.TranslatePoint(new Point(ui.Quality.ActualWidth,0),ui.TimingAuto).X>0)
                     throw new Exception("manual capture must fit beside quality controls at minimum width");
                 ui.TimingAuto.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
-                ui.ConfigureService.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
-                if(!ui.CustomAddress.IsVisible || !ui.Secret.IsVisible || !ui.ServiceDone.IsVisible || ui.Workspace.IsHitTestVisible)throw new Exception("custom configuration overlay");
-                ui.ServiceDone.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+                ServiceDialogChecks.Inspect(ui,dialog=>{
+                    foreach(int mode in new[]{0,2,3,1})
+                    {
+                        ui.Mode.SelectedIndex=mode;dialog.UpdateLayout();
+                        bool custom=mode==1;
+                        if(ui.Mode.SelectedIndex!=mode || ui.CustomAddress.IsVisible!=custom || ui.Online.IsVisible!=custom ||
+                            ui.Secret.IsVisible!=custom || ui.Model.IsVisible!=custom || ui.GoogleHint.IsVisible!=(mode==2) ||
+                            (mode is 2 or 3 && !ui.Network.IsVisible) || (mode==3 && !ui.PlatformHint.IsVisible) ||
+                            !ui.ServiceDone.IsVisible || !ui.ServiceFields.IsEnabled)
+                            throw new Exception($"unexpected service fields for mode {mode}");
+                    }
+                });
+                Pump();
                 var frame=new Pixels(new byte[1920*1080*4],1920,1080);ui.Reference(frame);Pump();
                 var bmp=ui.Preview.Source as WriteableBitmap;ui.Reference(frame);
                 if(bmp is not {PixelWidth:960,PixelHeight:540} || !ReferenceEquals(bmp,ui.Preview.Source))throw new Exception("preview buffer");

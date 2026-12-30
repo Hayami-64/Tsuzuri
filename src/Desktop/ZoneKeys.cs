@@ -72,12 +72,12 @@ public partial class MainWindow
         // WM_MOUSEACTIVATE arrives before the press. Do not steal focus from
         // the game when the user presses the capture button in an inactive window.
         if(message==0x21 && !IsActive && IsEnabled && RefreshTranslation.IsEnabled &&
-            RefreshTranslation.IsVisible && !ServiceOverlay.IsVisible &&
+            RefreshTranslation.IsVisible && serviceDialog==null &&
             new Rect(RefreshTranslation.RenderSize).Contains(Mouse.GetPosition(RefreshTranslation)))
         {
             handled=true;return 3; // MA_NOACTIVATE; deliver the click normally
         }
-        if(message!=0x312 || !registeredKeys.Contains((int)id) || !IsEnabled || ServiceOverlay.IsVisible || exiting)return 0;
+        if(message!=0x312 || !registeredKeys.Contains((int)id) || !IsEnabled || serviceDialog!=null || exiting)return 0;
         handled=true;
         if(selectingScreen){if(id==6)CaptureNotice("正在框选，完成后重试："+CaptureInstruction);return 0;}
         if(id==1){QuickClick(this,new());return 0;}

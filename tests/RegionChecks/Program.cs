@@ -2,6 +2,7 @@ using LingoLayer;
 using LingoLayer.Desktop;
 using System.Diagnostics;
 
+if(args is ["--machine-translation"]){await MachineTranslationChecks.Run();return;}
 if(args is ["--dx-regions"]){DxRegionChecks.Run();return;}
 if(args is ["--settings"]){FloatingChecks.RunSettings();return;}
 if(args is ["--ocr-buffer", "rust" or "managed"]){OcrLineBufferChecks.Run(args[1]=="rust");return;}

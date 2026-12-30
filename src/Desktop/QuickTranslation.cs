@@ -270,7 +270,7 @@ public partial class MainWindow
                 job.CancelAfter(TimeSpan.FromSeconds(20));
                 // A one-off selection is not bound to a game. Never send terms
                 // from an unrelated selected window, or borrow its dialogue history.
-                using var terms=destination==TranslationTarget.Default && api is not {IsGoogle:true} && settingsPath!=null
+                using var terms=destination==TranslationTarget.Default && api is not {IsMachine:true} && settingsPath!=null
                     ?new TermStore(AppContext.BaseDirectory,"desktop-screen"):null;
                 output=api==null && destination!=TranslationTarget.Default?source:
                     await TranslateOnce(source,hint,api,job.Token,log,run,terms);
@@ -301,7 +301,7 @@ public partial class MainWindow
             var part=LanguageRouter.Prepare(line with {Text=row},[]);
             return part!=null && GameText.Local(part.Body) is string match?LanguageRouter.Restore(part,match)??row:row;
         }));
-        if(api.IsGoogle || api.Output!=TranslationTarget.Default)terms=null;
+        if(api.IsMachine || api.Output!=TranslationTarget.Default)terms=null;
         var item=LanguageRouter.Prepare(line,[],confirmedTerm:terms?.Lookup("",source)!=null,target:api.Output.SessionKey);
         if(item==null)return source;
         var request=new Request(1,line with {Text=item.Body},[],[],terms?.Matches("",item.Body)??[],item.Languages);

@@ -37,13 +37,23 @@ internal sealed class Translator : IDisposable
     internal TranslationBurst Burst {get;init;}=Shared;
     readonly Provider? custom;
     readonly HttpClient? google;
+    readonly EdgeTranslation? edge;
     public bool IsGoogle=>google!=null;
+    public bool IsMachine=>IsGoogle || edge!=null;
+    public string ServiceName=>IsGoogle?"谷歌翻译":edge!=null?"Edge 翻译":"自定义 API";
     public TranslationTarget Output { get; }
     readonly bool streaming;
     readonly string? model;
-    public Uri Destination=>IsGoogle?new Uri("https://translate.googleapis.com/translate_a/single"):custom!.Destination;
+    public Uri Destination=>IsGoogle?new Uri("https://translate.googleapis.com/translate_a/single"):edge?.Destination??custom!.Destination;
     public Uri ModelsDestination=>custom!.ModelsDestination;
-    public string Profile=>IsGoogle?"google:web":custom!.Profile;
+    public string Profile=>IsGoogle?"google:web":edge!=null?"edge:web":custom!.Profile;
+
+    Translator(TranslationTarget output,HttpMessageHandler? handler)
+    {
+        Output=output;
+        edge=new(output,handler);
+    }
+    internal static Translator Edge(TranslationTarget output,HttpMessageHandler? handler=null)=>new(output,handler);
 
     Translator(HttpMessageHandler handler,TranslationTarget output)
     {
@@ -58,16 +68,16 @@ internal sealed class Translator : IDisposable
     public static Translator Google(bool systemProxy,TranslationTarget output)=>new(GoogleHandler(systemProxy),output);
     internal static Translator Google(HttpMessageHandler handler,TranslationTarget? output=null)=>new(handler,output??TranslationTarget.Default);
 
-    static string GoogleSource(Line line)=>line.Hint is "ja" or "ko" or "en" or "ar" or "th" or "my" or "vi"?line.Hint:"auto";
+    static string WebSource(Line line)=>line.Hint is "ja" or "ko" or "en" or "ar" or "th" or "my" or "vi"?line.Hint:"auto";
     public void LogRequest(DiagnosticLog? log,string run,Request r)
     {
         if(log?.Detailed!=true)return;
-        if(IsGoogle)log.Text("translation.request",new{run,r.Epoch,service="google",source=GoogleSource(r.SafeLine),target=Output.Code,text=r.SafeLine.Text});
+        if(IsMachine)log.Text("translation.request",new{run,r.Epoch,service=IsGoogle?"google":"edge",source=WebSource(r.SafeLine),target=Output.Code,text=r.SafeLine.Text});
         else log.Text("translation.request",new{run,r.Epoch,service="custom",model,streaming,target=Output.Code,system=custom!.SystemPrompt,request=custom.ForLog(r)});
     }
     async Task<string> GoogleText(Line line,CancellationToken ct)
     {
-        var source=GoogleSource(line);
+        var source=WebSource(line);
         var uri=$"{Destination}?client=gtx&sl={source}&tl={Output.Code}&dt=t&q={Uri.EscapeDataString(line.Text)}";
         using var response=await google!.GetAsync(uri,ct);
         response.EnsureSuccessStatusCode();
@@ -89,11 +99,14 @@ internal sealed class Translator : IDisposable
     public Task Probe(CancellationToken ct)
     {
         Burst.Start(ct);
-        return custom!.Probe(ct,streaming);
+        if(!IsMachine)return custom!.Probe(ct,streaming);
+        string sample=Output.Code=="en"?"你好":"Hello";
+        return edge?.Translate(sample,"auto",ct)??GoogleText(new("probe",0,"","","",sample),ct);
     }
     public Task<string> Translate(Request request,CancellationToken ct,Action<string>? preview=null)
     {
         Burst.Start(ct);
+        if(edge!=null)return edge.Translate(request.SafeLine.Text,WebSource(request.SafeLine),ct);
         return IsGoogle?GoogleText(request.SafeLine,ct):custom!.Translate(request,ct,streaming,preview);
     }
 
@@ -103,6 +116,9 @@ internal sealed class Translator : IDisposable
         TranslationBurstException=>"翻译请求过于频繁，请稍后再试",
         OperationCanceledException or TimeoutException=>"请求超时",
         HttpRequestException {StatusCode:System.Net.HttpStatusCode.TooManyRequests}=>"请求被限流 (HTTP 429)，请稍后再试或切换服务",
+        EdgeHttpException {UnsupportedClient:true}=>"Edge 翻译不支持当前客户端版本 (HTTP 400)，请更新 Tsuzuri 或切换服务",
+        EdgeHttpException {StatusCode:System.Net.HttpStatusCode.BadRequest}=>"Edge 翻译拒绝了请求 (HTTP 400)，请检查语言设置或切换服务",
+        EdgeHttpException {StatusCode: { } code}=>$"Edge 翻译服务不可用 (HTTP {(int)code})，请稍后再试或切换服务",
         HttpRequestException {StatusCode: { } status}=>$"HTTP {(int)status}，请检查地址、密钥、模型或配额",
         HttpRequestException=>"无法连接，请检查地址和网络",
         JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException=>"响应无效，请检查接口格式与模型",
@@ -112,6 +128,7 @@ internal sealed class Translator : IDisposable
     public void Dispose()
     {
         google?.Dispose();
+        edge?.Dispose();
         custom?.Dispose();
     }
 }

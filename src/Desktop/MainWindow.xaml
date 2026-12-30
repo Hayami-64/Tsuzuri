@@ -103,13 +103,7 @@
      </StackPanel>
      <StackPanel Grid.Column="6">
       <TextBlock Text="翻译服务" Style="{StaticResource field}"/>
-      <DockPanel>
-       <Button x:Name="ConfigureService" DockPanel.Dock="Right" Content="配置" Style="{StaticResource compact}" Click="ShowService" Margin="6,0,0,0" ToolTip="服务说明、接口、模型和请求频率"/>
-       <ComboBox x:Name="Mode" SelectedIndex="0" ToolTip="选择本地词典、谷歌翻译或 API，点配置查看详情" SelectionChanged="ChangeMode">
-        <ComboBoxItem Content="本地短语词典"/>
-        <ComboBoxItem Content="自定义 API" ToolTip="OpenAI 兼容 · Chat Completions"/><ComboBoxItem Content="谷歌翻译 · 免密钥"/>
-       </ComboBox>
-      </DockPanel>
+      <Button x:Name="ConfigureService" Content="本地短语词典 · 配置…" MinHeight="29" Style="{StaticResource compact}" Click="ShowService" ToolTip="选择翻译平台，设置凭据、模型和请求频率"/>
      </StackPanel>
     </Grid>
    </Border>
@@ -219,25 +213,23 @@
     </Border>
    </DockPanel>
   </Grid>
-  <Grid x:Name="ServiceOverlay" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="ServiceKeyDown">
-   <Border Background="#AD070D15" MouseLeftButtonDown="DismissService"/>
-   <Border Background="{StaticResource Face}" BorderBrush="White" BorderThickness="2,2,0,0" Width="504" VerticalAlignment="Center" Margin="16">
-    <Border BorderBrush="#101010" BorderThickness="0,0,2,2" Padding="3">
-     <DockPanel>
-      <TextBlock DockPanel.Dock="Top" x:Name="ServiceTitle" Background="{StaticResource Caption}" Foreground="White" Text="本地短语词典" Padding="9,6" FontWeight="Bold"/>
-      <StackPanel DockPanel.Dock="Bottom" Margin="12,10,12,10">
-       <TextBlock Text="{Binding Text, ElementName=Status}" x:Name="ServiceStatus" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#000080" Margin="0,0,0,8" FontSize="12"/>
+  <DockPanel x:Name="ServicePanel" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="ServiceKeyDown">
+      <StackPanel DockPanel.Dock="Bottom" Margin="4,12,4,4">
+       <TextBlock x:Name="ServiceStatus" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#000080" Margin="0,0,0,8" FontSize="12"/>
        <Border Background="Gray" BorderBrush="White" BorderThickness="0,0,0,1" Height="2" Margin="0,0,0,9"/>
        <DockPanel LastChildFill="False">
-        <Button x:Name="ServiceDone" IsEnabled="{Binding IsEnabled, ElementName=Options}" DockPanel.Dock="Right" Click="DismissService" Content="完成" Width="86" Style="{StaticResource compact}"/>
-        <StackPanel Orientation="Horizontal" Visibility="{Binding Visibility,ElementName=Online}" IsEnabled="{Binding IsEnabled,ElementName=Options}">
+        <Button x:Name="ServiceDone" DockPanel.Dock="Right" Click="DismissService" Content="完成" Width="86" Style="{StaticResource compact}"/>
+        <StackPanel Orientation="Horizontal">
          <Button Content="保存配置" Click="SaveApi" MinWidth="86" Style="{StaticResource compact}"/>
-         <Button Content="测试连接" Click="TestConnection" Margin="6,0" MinWidth="86" Style="{StaticResource compact}"/>
+         <Button x:Name="TestService" Content="测试连接" Click="TestConnection" Margin="6,0" MinWidth="86" Style="{StaticResource compact}"/>
         </StackPanel>
        </DockPanel>
       </StackPanel>
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="12,0,12,0">
-       <StackPanel x:Name="ServiceFields" IsEnabled="{Binding IsEnabled,ElementName=Options}">
+      <ScrollViewer x:Name="ServiceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="4,0">
+       <StackPanel x:Name="ServiceFields">
+        <TextBlock Style="{StaticResource field}" Text="翻译平台"/>
+        <ComboBox x:Name="Mode" SelectionChanged="ChangeMode" DisplayMemberPath="Name"/>
+        <TextBlock x:Name="PlatformHint" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0" Foreground="#000080"/>
         <StackPanel x:Name="Online" Visibility="Collapsed">
          <StackPanel x:Name="CustomAddress" Visibility="Collapsed">
           <TextBlock Style="{StaticResource label}" Text="接口地址 · Chat Completions"/>
@@ -249,6 +241,8 @@
           <Button DockPanel.Dock="Right" Content="清除密钥" Click="ForgetKey" Margin="8,0,0,0" MinWidth="86" Style="{StaticResource compact}"/>
           <PasswordBox x:Name="Secret" Padding="8,6" Background="White" Foreground="Black" BorderBrush="Gray" PasswordChanged="KeyChanged"/>
          </DockPanel>
+        </StackPanel>
+        <StackPanel x:Name="ModelFields" Visibility="Collapsed">
          <TextBlock Style="{StaticResource label}" Text="模型 · 手动填写或从列表选择"/>
          <DockPanel>
           <Button DockPanel.Dock="Right" Content="获取模型" Click="DiscoverModels" Margin="8,0,0,0" MinWidth="86" Style="{StaticResource compact}"/>
@@ -266,15 +260,12 @@
           <TextBox x:Name="Rpm" Text="60" MaxLength="3" Width="66" DockPanel.Dock="Right"/>
           <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Soft}" Text="翻译请求 / 分钟 (1–600)" FontSize="13"/>
          </DockPanel>
-         <TextBlock Text="启动即发送待译文字，不上传图片。模型接口还会发送相关上下文，可能计费。不限总次数，连续翻译和一次框译合计每秒最多 8 次。" Margin="0,9,0,0" FontSize="12" Foreground="#742800" TextWrapping="Wrap"/>
+         <TextBlock x:Name="NetworkNotice" Margin="0,9,0,0" FontSize="12" Foreground="#742800" TextWrapping="Wrap"/>
         </StackPanel>
         <TextBlock x:Name="Offline" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="#303038" LineHeight="20" FontSize="13" Text="只翻译词典内的短语。要翻译新台词，可选谷歌翻译，无需密钥。"/>
        </StackPanel>
       </ScrollViewer>
-     </DockPanel>
-    </Border>
-   </Border>
-  </Grid>
+  </DockPanel>
  </Grid>
    </DockPanel>
   </Border>

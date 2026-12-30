@@ -52,7 +52,7 @@ public partial class MainWindow
     bool exiting,wasMaximized;
     string frameKey="",addKey="";
     Window? notification;
-    string NetworkHint(Translator api)=>api.IsGoogle?"谷歌翻译 · 仅发送文字":
+    string NetworkHint(Translator api)=>api.IsMachine?api.ServiceName+" · 仅发送文字":
         (settings.RemoteVisible?"自定义 API":api.Destination.Authority)+" · 发送文字和上下文，可能计费";
     void Notify(string message)
     {

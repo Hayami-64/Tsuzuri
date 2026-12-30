@@ -10,9 +10,10 @@ static class ApiSaveChecks
         const string model="test-model",key="synthetic-not-a-key",rpm="137";
         var temp=Directory.CreateTempSubdirectory("lingo-api-save-");
         var path=Path.Combine(temp.FullName,"settings.dat");
-        void WithWindow(Action<MainWindow> test)
+        var snapshot=Path.Combine(temp.FullName,"before-close.dat");
+        void WithWindow(Action<MainWindow> test,string? source=null)
         {
-            var ui=new MainWindow(path){ZoneRoot=temp.FullName};
+            var ui=new MainWindow(source??path){ZoneRoot=temp.FullName};
             try {test(ui);}
             finally {ui.Close();}
         }
@@ -32,6 +33,16 @@ static class ApiSaveChecks
             Check(ui.Mode.SelectedIndex==1 && ui.Endpoint.Text==address && ui.Model.Text==model &&
                 ui.Secret.Password==key && ui.Rpm.Text==rpm,"custom profile not restored");
         }
+        static void CheckKeyless(MainWindow ui,int index)
+        {
+            Check(ui.Mode.SelectedIndex==index && ui.Secret.Password=="" && ui.Model.Text=="",
+                $"expected mode index {index} without custom fields");
+        }
+        static void CheckSavedMode(LocalSettings settings,int mode)
+        {
+            Check(settings.Mode==mode && settings is {CustomKey:key,CustomModel:model,Address:address,Rpm:rpm},
+                $"expected saved mode {mode} with intact custom profile");
+        }
         try
         {
             WithWindow(ui=>{
@@ -45,13 +56,11 @@ static class ApiSaveChecks
                 ui.Rpm.Text=rpm;
                 Check(Saved().Rpm==rpm,"RPM not saved");
                 ui.Mode.SelectedIndex=0;
-                Check(ui.Secret.Password=="" && ui.Model.Text=="","local mode retained custom fields");
-                var local=Saved();
-                Check(local.Mode==0 && local.CustomKey==key && local.CustomModel==model && local.Address==address,
-                    "switching to local lost custom profile");
+                CheckKeyless(ui,0);
+                CheckSavedMode(Saved(),0);
                 ui.Mode.SelectedIndex=1;
                 CheckProfile(ui);
-                Check(Saved() is {Mode:2,CustomKey:key,CustomModel:model},"switch back saved incomplete profile");
+                CheckSavedMode(Saved(),2);
                 ui.BatchZones.IsChecked=false;
                 Check(!Saved().BatchZones,"batch toggle not saved");
                 ui.StreamOutput.IsChecked=false;
@@ -64,11 +73,49 @@ static class ApiSaveChecks
                 Check(Saved().BatchZones,"batch re-enable not saved");
                 ui.StreamOutput.IsChecked=true;
                 Check(Saved().Streaming,"stream re-enable not saved");
+                ui.Mode.SelectedIndex=3;
+                CheckKeyless(ui,3);
+                CheckSavedMode(Saved(),9);
+                // Preserve the Edge autosave before another mode change or Close can repair it.
+                File.Copy(path,snapshot);
+                ui.Mode.SelectedIndex=2;
+                CheckKeyless(ui,2);
+                CheckSavedMode(Saved(),3);
+            });
+            WithWindow(ui=>{
+                CheckKeyless(ui,3);
+                ui.Mode.SelectedIndex=1;
+                CheckProfile(ui);
+            },snapshot);
+            WithWindow(ui=>{
+                CheckKeyless(ui,2);
+                ui.Mode.SelectedIndex=1;
+                CheckProfile(ui);
+                CheckSavedMode(Saved(),2);
+            });
+            for(int retired=4;retired<=8;retired++)
+            {
+                new LocalSettings{Mode=retired,Address=address,CustomKey=key,CustomModel=model,Rpm=rpm}.Save(snapshot);
+                CheckSavedMode(LocalSettings.Load(snapshot),0);
+                WithWindow(ui=>{
+                    CheckKeyless(ui,0);
+                    ui.Mode.SelectedIndex=1;
+                    CheckProfile(ui);
+                },snapshot);
+            }
+            WithWindow(ui=>{
+                CheckProfile(ui);
                 ui.Endpoint.Text=replacement;
                 Check(ui.Secret.Password=="" && Saved() is {Address:replacement,CustomKey:""},"address change retained key");
             });
-            WithWindow(ui=>Check(ui.Mode.SelectedIndex==1 && ui.Endpoint.Text==replacement && ui.Secret.Password=="",
-                "old key returned after restart"));
+            WithWindow(ui=>{
+                Check(ui.Mode.SelectedIndex==1 && ui.Endpoint.Text==replacement && ui.Secret.Password=="",
+                    "old key returned after restart");
+                ui.Mode.SelectedIndex=3;
+                CheckKeyless(ui,3);
+                ui.Mode.SelectedIndex=1;
+                Check(ui.Endpoint.Text==replacement && ui.Secret.Password=="","Edge switch restored old custom key");
+            });
 
             byte[] broken=[0x42,0x17,0x00,0xff];
             File.WriteAllBytes(path,broken);

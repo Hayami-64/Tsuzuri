@@ -54,6 +54,12 @@ internal sealed class LocalSettings
     public bool DetailedLog {get;set;}
     public bool BatchZones {get;set;}=true;
     public bool Streaming {get;set;}=true;
+    internal sealed class ServiceCredentials
+    {
+        public string Account {get;set;}="";
+        public string Key {get;set;}="";
+    }
+    public Dictionary<int,ServiceCredentials> Credentials {get;set;}=new();
     public string CustomModel {get;set;}="";
     public string CustomKey {get;set;}="";
     public string Address {get;set;}="";
@@ -75,7 +81,9 @@ internal sealed class LocalSettings
             }
             value.TextTolerance=Math.Clamp(value.TextTolerance,0,30);
             value.ScreenshotSeconds=Math.Clamp(value.ScreenshotSeconds,MinScreenshotSeconds,MaxScreenshotSeconds);
-            if(value.Mode is <0 or >3 || !Shortcut.ValidSet(value.Keys))throw new InvalidDataException();
+            if(value.Mode is 1 or (>=4 and <=8))value.Mode=0;
+            if(!MainWindow.Services.Any(s=>s.Id==value.Mode) || !Shortcut.ValidSet(value.Keys))throw new InvalidDataException();
+            value.Credentials??=new();
             if(value.ModelMode is not ("性能优先" or "均衡" or "节能"))value.ModelMode="均衡";
             if(!Enum.IsDefined(value.OcrModel))value.OcrModel=OcrModelChoice.Auto;
             if(value.Ocr?.Valid!=true)value.Ocr=new();
@@ -107,7 +115,7 @@ public partial class MainWindow
 {
     LocalSettings settings=new();
     readonly string? settingsPath;
-    int displayedMode;
+    ServiceOption displayedService=Services[0];
     bool loadFailed;
     const string LoadWarning="未能读取本机配置，手动保存可替换旧配置";
     void LoadSettings()
@@ -129,11 +137,11 @@ public partial class MainWindow
         // Persisted IDs are stable: 1 is retired. Never silently change destinations.
         BatchZones.IsChecked=settings.BatchZones;
         StreamOutput.IsChecked=settings.Streaming;
-        Mode.SelectedIndex=settings.Mode switch {2=>1,3=>2,_=>0};
+        Mode.SelectedItem=Services.FirstOrDefault(s=>s.Id==settings.Mode)??Services[0];
     }
     void RememberProfile()
     {
-        if(displayedMode==1){settings.CustomModel=Model.Text;settings.CustomKey=Secret.Password;settings.Address=Endpoint.Text;}
+        if(displayedService.Id==2){settings.CustomModel=Model.Text;settings.CustomKey=Secret.Password;settings.Address=Endpoint.Text;}
     }
     // Subscribe only after all controls (including the service profile) are restored.
     void WatchSettings()
@@ -162,7 +170,7 @@ public partial class MainWindow
         settings.ShowHistory=ShowHistory.IsChecked==true;
         settings.SplitWindows=LayoutChoice.SelectedIndex==1;
         settings.OutputCode=Output.Code;
-        settings.Screen=ScreenMode;RememberProfile();settings.Mode=Mode.SelectedIndex switch {1=>2,2=>3,_=>0};
+        settings.Screen=ScreenMode;RememberProfile();settings.Mode=SelectedService.Id;
         settings.BatchZones=BatchZones.IsChecked==true;
         settings.Streaming=StreamOutput.IsChecked==true;settings.Rpm=Rpm.Text;
         try {settings.Save(settingsPath);loadFailed=false;return true;}

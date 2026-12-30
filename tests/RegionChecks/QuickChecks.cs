@@ -38,19 +38,30 @@ static class QuickChecks
             var migrated=LocalSettings.Load(path);
             if(!migrated.Keys.SequenceEqual(keys))throw new Exception("legacy shortcut migration");
             var ui=new MainWindow(path);ui.Show();
-            if(ui.Secret.Password!="test-not-a-key" || ui.Model.Text!="model-a" || !ui.Quick.Content.ToString()!.Contains("F8"))throw new Exception("load");
+            if(!ui.Quick.Content.ToString()!.Contains("F8"))throw new Exception("load shortcut");
             if(ui.OutputLanguage.SelectedItem is not TranslationTarget {Code:"ja"})throw new Exception("output language load");
             ui.OutputLanguage.SelectedItem=TranslationTarget.FromCode("zh-TW");
-            if(ui.Mode.Items.Count!=3 || ui.StreamOutput.IsChecked!=true)throw new Exception("service migration");
-            ui.Mode.SelectedIndex=2;
-            if(ui.Secret.Password!="" || ui.ServiceOverlay.IsVisible)throw new Exception("Google mode");
-            ui.ConfigureService.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            ui.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
-            if(!ui.GoogleHint.IsVisible || ui.Online.IsVisible || !ui.ServiceFields.IsEnabled)throw new Exception($"Google settings overlay={ui.ServiceOverlay.IsVisible}, hint={ui.GoogleHint.IsVisible}, api={ui.Online.IsVisible}, enabled={ui.ServiceFields.IsEnabled}");
-            ui.ServiceDone.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if(ui.ServiceOverlay.IsVisible || !ui.Workspace.IsHitTestVisible)throw new Exception("settings close");
-            ui.Mode.SelectedIndex=1;if(ui.Secret.Password!="test-not-a-key")throw new Exception("switch custom");
-            ui.Endpoint.Text="https://example.net";ui.Close();
+            ServiceDialogChecks.Inspect(ui,dialog=>{
+                if(ui.Mode.Items.Count!=4 || ui.Mode.SelectedIndex!=1 || ui.StreamOutput.IsChecked!=true ||
+                    ui.Secret.Password!="test-not-a-key" || ui.Model.Text!="model-a")throw new Exception("service migration");
+                ui.Mode.SelectedIndex=2;dialog.UpdateLayout();
+                if(ui.Secret.Password!="" || ui.Model.Text!="" || !ui.Network.IsVisible || !ui.GoogleHint.IsVisible ||
+                    ui.Online.IsVisible || !ui.ServiceFields.IsEnabled)throw new Exception("Google settings");
+            });
+            if(!ui.Workspace.IsHitTestVisible || !ui.ConfigureService.IsEnabled)throw new Exception("settings close");
+            ServiceDialogChecks.Inspect(ui,dialog=>{
+                if(ui.Mode.SelectedIndex!=2 || !ui.GoogleHint.IsVisible)throw new Exception("Google settings on reopen");
+                ui.Mode.SelectedIndex=3;dialog.UpdateLayout();
+                if(ui.Secret.Password!="" || ui.Model.Text!="" || !ui.Network.IsVisible || !ui.PlatformHint.IsVisible ||
+                    ui.GoogleHint.IsVisible || ui.Online.IsVisible || !ui.ServiceFields.IsEnabled)throw new Exception("Edge settings");
+            });
+            ServiceDialogChecks.Inspect(ui,dialog=>{
+                if(ui.Mode.SelectedIndex!=3 || !ui.PlatformHint.IsVisible)throw new Exception("Edge settings on reopen");
+                ui.Mode.SelectedIndex=1;
+                if(ui.Secret.Password!="test-not-a-key" || ui.Model.Text!="model-a")throw new Exception("switch custom");
+                ui.Endpoint.Text="https://example.net";
+            });
+            ui.Close();
             if(LocalSettings.Load(path) is not {CustomKey:"",OutputCode:"zh-TW"})throw new Exception("changed endpoint");
         }
         finally {File.Delete(path);}

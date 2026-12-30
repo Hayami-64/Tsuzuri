@@ -117,7 +117,7 @@ public partial class MainWindow
     async Task Loop(Target target,Translator? api,TranslationPace? pace,CancellationToken token)
     {
         var session=current!;
-        bool batch=api is {IsGoogle:false} && BatchZones.IsChecked==true;
+        bool batch=api is {IsMachine:false} && BatchZones.IsChecked==true;
         var run=NextTrace("live");
         var latency=liveLatency=new LiveLatency(log,run);
         var options=settings.Ocr;
@@ -133,7 +133,7 @@ public partial class MainWindow
         double confidence=0;
         long nextStats=15000;
         bool ocrFailed=false;
-        log?.Write("live.start",new{run,mode=Mode.SelectedIndex,screen=target.IsScreen,batch,stream=api is {IsGoogle:false} && StreamOutput.IsChecked==true,zones=zones.Count,settings.TextTolerance});
+        log?.Write("live.start",new{run,mode=Mode.SelectedIndex,screen=target.IsScreen,batch,stream=api is {IsMachine:false} && StreamOutput.IsChecked==true,zones=zones.Count,settings.TextTolerance});
         void Report(string name)=>log?.Write(name,new{ms=clock.ElapsedMilliseconds,scans,lastOcr,gpu=backend.Contains("GPU"),gpuFallback,
             detections,meanConfidence=detections==0?0:Math.Round(confidence/detections,3),suppressed,marks,updates,sent=pace?.Sent??0,errors,settings.TextTolerance,memory=DiagnosticLog.Memory()});
         var inflight=new List<Task>();
@@ -345,7 +345,7 @@ public partial class MainWindow
             {
                 timing.Sent();
                 log?.Write("queue.leave",new{run,queued.Epoch});
-                var next=session.Dispatch(queued,includeContext:!api.IsGoogle);
+                var next=session.Dispatch(queued,includeContext:!api.IsMachine);
                 if(next==null)return;
                 UpdateHistory();inflight.Add(Translate(next,timing.Ticket));
             }
@@ -503,7 +503,7 @@ public partial class MainWindow
                             var line=r.SafeLine;
                             string? local=null;
                             if(!(batch && zones.Count>0) && Output==TranslationTarget.Default)
-                                local=api is {IsGoogle:true}?GameText.Local(line.Text):session.LocalTranslation(r);
+                                local=api is {IsMachine:true}?GameText.Local(line.Text):session.LocalTranslation(r);
                             if(local!=null)session.Accept(r.Epoch,line.Id,line.Revision,local);
                             else if(api!=null && errors<3)remote.Add(r);
                         }

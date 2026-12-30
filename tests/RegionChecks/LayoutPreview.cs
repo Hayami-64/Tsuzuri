@@ -77,9 +77,16 @@ internal sealed class LayoutPreview(string folder)
         }
         ui.Width=ui.MinWidth;ui.Height=ui.MinHeight;
         Click(ui.TimingManual);Save(ui,"compact");Click(ui.TimingAuto);
-        ui.Mode.SelectedIndex=1;Click(ui.ConfigureService);ui.UpdateLayout();
-        Save((FrameworkElement)ui.ServiceOverlay.Children[1],"service");
-        Click(ui.ServiceDone);ui.Mode.SelectedIndex=0;
+        ServiceDialogChecks.Inspect(ui,window=>{
+            foreach(var (mode,name) in new[]{(1,"service"),(3,"service-edge"),(2,"service-google")})
+            {
+                ui.Mode.SelectedIndex=mode;
+                window.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                if(ui.Mode.SelectedIndex!=mode)throw new Exception("missing preview mode: "+name);
+                Save(window,name);
+            }
+            ui.Mode.SelectedIndex=0;
+        });
         Dialog(ui.SettingsButton);Dialog(ui.KeysButton);
         ui.ShowTools();
         var bar=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="Tsuzuri 工具箱");

@@ -47,6 +47,7 @@ public partial class MainWindow : Window
             Closed+=(_,_)=>{log.Write("exit",DiagnosticLog.Memory());log.Dispose();};
         }
         InitializeComponent();
+        InitializeService();
         var work=SystemParameters.WorkArea;
         Width=Math.Clamp(work.Width-12,MinWidth,Width);
         Height=Math.Clamp(work.Height-12,MinHeight,Height);
@@ -140,7 +141,7 @@ public partial class MainWindow : Window
         if(running!=null) { running.Cancel(); HideSubtitles(); Start.IsEnabled=false; return; }
         if(keyTarget is not Target target) {Status.Text="请先选择需要识别的游戏窗口";return;}
         if(target.IsScreen && (zones.Count==0 || offlineImage)){Status.Text="请先刷新预览后拖框，或在工具箱中新增框";return;}
-        bool online=Mode.SelectedIndex is 1 or 2;
+        bool online=SelectedService.Id!=0;
         using var api=online?ReadApi():null;
         TranslationPace? pace=null;
         if(online)

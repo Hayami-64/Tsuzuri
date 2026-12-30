@@ -16,7 +16,7 @@ public partial class MainWindow
 
     async void ScreenshotClick(object sender,RoutedEventArgs e)
     {
-        if(exiting || !IsEnabled || ServiceOverlay.IsVisible || selectingScreen || checking!=null ||
+        if(exiting || !IsEnabled || serviceDialog!=null || selectingScreen || checking!=null ||
             picking || desktopEditor?.Busy==true)return;
 
         selectingScreen=true;
@@ -35,7 +35,7 @@ public partial class MainWindow
                 WindowState=WindowState.Minimized;
                 await Task.Delay(180); // Let the minimize transition finish before freezing the screen.
             }
-            if(exiting || !IsEnabled || ServiceOverlay.IsVisible)return;
+            if(exiting || !IsEnabled || serviceDialog!=null)return;
             var picker=screenshotPicker=new ScreenPick();
             var crop=picker.Pick();
             if(exiting || crop==null)return;
