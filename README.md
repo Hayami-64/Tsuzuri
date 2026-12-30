@@ -2,7 +2,7 @@
 
 Tsuzuri 是面向视觉小说和剧情游戏的 Windows 实时字幕翻译工具。程序从游戏窗口或屏幕选区采集画面，在本机识别文字，并通过独立浮窗显示原文、译文或双语字幕。
 
-[下载 Windows x64 便携版](https://github.com/Hayami-64/Tsuzuri/releases/download/v1.0.2/Tsuzuri-v1.0.2-win-x64.zip) · [首次运行说明与文件校验](https://github.com/Hayami-64/Tsuzuri/releases/tag/v1.0.2)
+[下载 Windows x64 便携版](https://github.com/Hayami-64/Tsuzuri/releases/download/v1.0.3/Tsuzuri-v1.0.3-win-x64.zip) · [首次运行说明与文件校验](https://github.com/Hayami-64/Tsuzuri/releases/tag/v1.0.3)
 
 ## 核心特性
 
@@ -55,7 +55,10 @@ C# 负责窗口捕获、识别调度、跨帧判断和字幕显示。[Rust 原�
 
 ## 版本说明
 
-**main 分支（尚未包含在 v1.0.2 便携版中）**：翻译服务改为独立配置窗口，新增免密钥的 Edge 翻译。选择服务后可单独测试连接。配置方式及各服务发送的数据见[联网翻译](#联网翻译)。
+**v1.0.3 便携版**
+
+- 翻译服务改为独立配置窗口，可在同一窗口选择服务、设置请求频率并测试连接。
+- 新增免密钥的 Edge 翻译，支持连续字幕翻译和一次框译。谷歌和 Edge 均不发送历史对白或自定义 API 凭据，连接失败时不会自动改用其他服务。详见[联网翻译](#联网翻译)。
 
 **v1.0.2 便携版**
 

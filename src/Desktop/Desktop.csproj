@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>LingoLayer</AssemblyName>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Product>Tsuzuri</Product>
     <AssemblyTitle>Tsuzuri</AssemblyTitle>
     <Description>Windows 桌面 OCR 与实时字幕翻译</Description>
